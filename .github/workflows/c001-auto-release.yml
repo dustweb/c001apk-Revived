@@ -1,9 +1,6 @@
 name: Personal composf release
 
 on:
-  push:
-    branches: [main]
-    paths: ['automation/c001/patch.py']
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
@@ -26,7 +23,6 @@ concurrency:
 
 jobs:
   discover:
-    if: github.event_name != 'push' || github.event.before == 'fac1314233c0cb54aee90f6b4cc8cd49f9732351'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.discover.outputs.matrix }}
@@ -184,7 +180,7 @@ jobs:
           retention-days: 3
           compression-level: 0
       - name: Publish only after independent checks
-        if: ${{ github.event_name == 'schedule' || inputs.publish || (github.event_name == 'push' && matrix.id == 496494402 && matrix.commit == '34bc6ddfcd2c13cb266e66785862d303df5b67b2') }}
+        if: ${{ github.event_name == 'schedule' || inputs.publish }}
         env:
           GH_TOKEN: ${{ github.token }}
           UPSTREAM_ID: ${{ matrix.id }}
