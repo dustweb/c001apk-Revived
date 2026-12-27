@@ -33,12 +33,16 @@ base = root/'app/src/main/java/com/example/c001apk/compose'
 expected = {
     'logic/model/ClientRelease.kt':'121248d2055c012f9c39ac3e200f3e338b880acd87063f854e695cc936f8f21a',
     'logic/repository/ClientUpdateRepository.kt':'18c15795682b58dd2c1393cbb9fd126b572a4b6a3b2ad51c73717fdd4a574eab',
-    'ui/update/ClientUpdateUi.kt':'98f01d7e00209c580caf9ef71fb91ff537e8e18f2f50349d75bed419a43839f0',
+    'ui/update/ClientUpdateUi.kt':(
+        '98f01d7e00209c580caf9ef71fb91ff537e8e18f2f50349d75bed419a43839f0',
+        '6c8af864848a481e906efba82cc97276bb461d9a0ff92a04d3ba0d7c3a3954a7',  # 393-34bc6ddf
+    ),
     'constant/Constants.kt':'46ed13d7edf5e1513f3991fbda3bb97b6a38a69f50d1fa4614c4f42ed72f329c',
 }
 for rel,digest in expected.items():
     path=base/rel
-    if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
+    allowed = digest if isinstance(digest, tuple) else (digest,)
+    if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() not in allowed:
         raise ValueError('upstream updater changed; manual review required: '+rel)
 assets=pathlib.Path(__file__).resolve().parent/'updater'
 shutil.copyfile(assets/'ClientRelease.kt',base/'logic/model/ClientRelease.kt')
@@ -51,6 +55,12 @@ repo.write_text(s)
 ui=base/'ui/update/ClientUpdateUi.kt'
 s=ui.read_text().replace('import com.example.c001apk.compose.constant.Constants.URL_RELEASES','import com.example.c001apk.compose.logic.model.ClientRelease.Companion.PERSONAL_RELEASES_URL as URL_RELEASES')
 s=s.replace('通过 GitHub Releases 获取正式版','通过 GitHub Releases 检查个人版（含预发布版）').replace('启动时检查 GitHub 正式版','启动时检查个人版（含预发布版）').replace('GitHub 正式版：','个人版 Release：')
+if (s.count('PERSONAL_RELEASES_URL as URL_RELEASES') != 1
+        or s.count('通过 GitHub Releases 检查个人版（含预发布版）') not in (2, 3)
+        or s.count('启动时检查个人版（含预发布版）') != s.count('通过 GitHub Releases 检查个人版（含预发布版）')
+        or 'GitHub 正式版' in s
+        or 'https://api.github.com/repos/dustweb/c001apk-Revived/releases?per_page=100' not in const.read_text()):
+    raise ValueError('personal updater routing or labels incomplete')
 ui.write_text(s)
 test=root/'app/src/test/java/com/example/c001apk/compose/logic/model/PersonalClientReleaseTest.kt'
 if test.exists(): raise ValueError('test path already exists')
